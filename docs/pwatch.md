@@ -2,17 +2,7 @@
 
 `pwatch PRINTER` (`HOST[:PORT]`, `print:HOST` or a URL, port 7125 by default) is one Moonraker printer as a live panel for a small pane, made for 9 to 12 rows. It polls every 2 s (`--every N`), one GET each time, and `q` or ctrl+c quits.
 
-```text
-╭─ printer ● printing  ninja-lock_PLA_1h55m ────────────────────────────────────────────────────────────────────────────────────────────── 21:19:08 ─╮
-│ ███████████████████████████████████████████████████████████▍░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  45.0%        │
-│ ███████████████████████████████████████████████████████████▍░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  ~1h01m left  │
-╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-╭─ job ────────────────────────────────╮╭─ nozzle 260°→220 ─────╮╭─ bed 110°→55 ─────────╮╭─ chamber 50° ──────────╮╭─ motion ───── z-offset +0.000 ─╮
-│ layer 37 / 80 · Z 7.40 / 16.00       ││ ███▇▃        ▂▇██████ ││ ███▆▃▂      ▁████████ ││                  ▁▁▁▃▅ ││ fan 82%        speed 100%      │
-│ printed 50m · done 22:20             ││ ██████▆▅▃▂▂▁▅████████ ││ ███████▆▄▃▂▁█████████ ││ ▄▅▆▇███▇▇██▇▇▆▇███████ ││ 142 mm/s       flow 100%       │
-│ filament 7.3 / 16.1 m · 22 / 48 g    ││ 71–260°        20 min ││ 80–110°        20 min ││ 47–50°          20 min ││ 9.9 mm³/s      PA 0.020        │
-╰──────────────────────────────────────╯╰───────────────────────╯╰───────────────────────╯╰────────────────────────╯╰────────────────────────────────╯
-```
+![pwatch at 150 columns: a printer 45% through a print with about an hour left, the job panel with layer and filament, graphs of nozzle, bed and chamber temperature, and the motion panel](pwatch.png)
 
 - **Panels:** rounded boxes with their title in the top edge, in the style of Textual apps. On top, a two-row progress bar with percent and time left. Under it the job panel (layer, Z, when it'll be done, filament), one panel per temperature, and the motion panel (fan, speed, volumetric flow, speed and flow factors in yellow when not 100%, pressure advance, the live Z offset in the title). From 146 columns all of them fit; from 114 the motion panel moves to a footer line; narrower, the job panel goes too and the layer joins the bar. Taller panes get taller bars and graphs, shorter ones thinner, and below 6 rows or 40 columns it's plain lines.
 - **Time left** is the Moonraker source's estimate, so it matches `eta print:HOST`. Before the first extrusion the header says `preparing` and the bar says how long the print should take once it starts.
