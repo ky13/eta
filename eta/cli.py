@@ -213,9 +213,8 @@ def sections(entries, opts, seen):
         label, items = r
         s = seen.get(t, set())
         head = header_row(label, items, s)
-        shown = picked(items, opts, s, False, True)
-        if len(shown) != 1:
-            shown = picked(items, opts, s, several, True)
+        full = picked(items, opts, s, False, True)
+        shown = full if len(full) == 1 else picked(items, opts, s, several, True)
         if not shown and all(i.state == "done" for i in items):
             ended = [i for i in items if current(i, s)]
             if not ended:
@@ -224,7 +223,8 @@ def sections(entries, opts, seen):
             shown = ended if len(ended) == 1 else []
         body = [x._replace(name=bare(label, x.name)) if isinstance(x, Row) and not x.pad else x
                 for x in unseen(rows(shown, opts.steps), links)]
-        if len(shown) == 1:
+        # One row for the whole target, not one alert left of several in flight.
+        if len(full) == 1 or (not full and len(shown) == 1):
             head = head._replace(counts=())
         else:
             body.insert(0, head._replace(name="all", counts=()))

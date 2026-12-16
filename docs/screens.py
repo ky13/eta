@@ -66,7 +66,7 @@ def screens():
         Item("lint", "queued", samples=[360] * 3),
         Item("dev - preview deployment", "waiting", started=now - 120, note="waiting for approval",
              url="https://github.com/owner/repo/actions/runs/123"),
-        Item("visual-regression", "done", started=now - 700, finished=now - 220, result="failure", ok=False,
+        Item("visual-regression", "done", started=now - 700, finished=now - 220, result="success",
              samples=[480] * 4),
     ])
     printer = ("printer", [Item("printer ninja-lock_PLA", "running", started=now - 2400, expected=6900, progress=0.32,
