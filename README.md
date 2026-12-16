@@ -153,6 +153,16 @@ uv tool upgrade eta                                # later, to update
 
 From a clone, `uv tool install --editable .` makes edits take effect at once, and `python3 -m eta ...` runs it with no install at all.
 
+### For coding agents
+
+`skills/eta/` is an agent skill: it has a session report `eta` output instead of guessing a finish time, block with `--until-done` instead of a sleep-and-poll loop, and open `eta-pane` when a wait starts. Link it from a clone to wherever your agent loads skills:
+
+```sh
+git clone https://github.com/ky13/eta ~/code/eta
+mkdir -p ~/.omp/agent/skills && ln -s ~/code/eta/skills/eta ~/.omp/agent/skills/eta   # omp
+mkdir -p ~/.claude/skills && ln -s ~/code/eta/skills/eta ~/.claude/skills/eta         # Claude Code
+```
+
 One-file copy for a machine without the repo:
 
 ```sh
