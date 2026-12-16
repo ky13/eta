@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# pwatch-pane: pwatch in a pane above this one (Rex), sized for its frame: 9 rows when
+# the pane is wide enough for the motion panel, 10 when motion moves to a footer line.
+# Focus stays here. A second call in the same window replaces the first. q in the
+# pane, or `pwatch-pane --close`, closes it.
+#
+# Usage: pwatch-pane PRINTER [pwatch flags]   e.g. pwatch-pane printer.lan
+#        pwatch-pane --close                   close this window's pwatch pane now
+# Env:   REX_BLOCK (set in Rex terminals), PWATCH_PANE_ROWS to pick the height
+# Changes only this window's layout.
+set -euo pipefail
+
+[[ -n ${REX_BLOCK:-} ]] || { echo "pwatch-pane: needs a Rex terminal (REX_BLOCK unset)" >&2; exit 1; }
+(($#)) || { sed -n '2,9s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2; }
+pwatch=$(command -v pwatch) || { echo "pwatch-pane: no pwatch on PATH" >&2; exit 1; }
+
+block=$(rex block inspect --json "$REX_BLOCK")
+session=$(jq -r .session_id <<<"$block")
+window=$(jq -r .block.window_id <<<"$block")
+
+old=$(rex block ls -w "$window" --short=false --json | jq -r '.blocks[] | select(.label == "pwatch") | .block_id')
+if [[ -n $old ]]; then
+  rex block close $old >/dev/null
+  sleep 0.5  # the client gives the freed rows back a moment later; sizes read before are stale
+fi
+[[ $1 == --close ]] && exit 0
+
+size() { rex block call -b "$1" size | jq -r "$2"; }
+cols=$(size "$REX_BLOCK" .columns)
+total=$(size "$REX_BLOCK" .rows)
+want=${PWATCH_PANE_ROWS:-$((cols >= 146 ? 9 : 10))}  # pwatch's WITH_MOTION: 146 columns
+
+new=$(rex split -b "$REX_BLOCK" --split=above --ratio 20 \
+  --focus=false --label pwatch --shell=none --json -- "$pwatch" "$@" | jq -r '.block_ids[0]')
+border() {
+  rex api call session.resize_pane "$(jq -nc --arg s "$session" --arg a "$new" --arg b "$REX_BLOCK" \
+    --argjson r "$1" '{session_id:$s, direction:"vertical", before_block_id:$a, after_block_id:$b, ratio:$r}')" >/dev/null
+}
+# Rex Ox's pane headers and the border take about 2.5 rows out of the split's share.
+ratio=$(jq -n "[[($want + 2.5) / $total, 0.05] | max, 0.6] | min")
+border "$ratio"
+
+# Check with the client and correct by the rows still missing. Only a client showing the
+# window sizes its panes, a moment after a layout change, and sizes read before it has
+# are stale: trust a size only once two reads in a row agree.
+if [[ $(size "$REX_BLOCK" .owner) != null ]]; then
+  for _ in 1 2 3; do
+    sleep 0.5
+    have=$(size "$new" .rows)
+    sleep 0.3
+    [[ $(size "$new" .rows) == "$have" ]] || continue
+    ((have == want)) && break
+    ratio=$(jq -n "[[$ratio + ($want - $have) / $total, 0.05] | max, 0.6] | min")
+    border "$ratio"
+  done
+fi
+echo "pwatch pane $new above this one, $(size "$new" .rows) rows"
