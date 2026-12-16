@@ -4,7 +4,7 @@ Time left for things in flight, estimated from how long the same thing took befo
 
 A personal tool, shared as is: issues and pull requests are welcome, nothing is promised.
 
-![eta-pane showing a PR's checks: running, over, queued, waiting for approval with its link, and failed](docs/panel.png)
+![eta-pane showing a PR's checks: running, one over its usual time, queued, and one waiting for approval with its link](docs/panel.png)
 
 That's a PR's checks as `eta-pane` shows them (see "In a pane"). Plain `eta` on a terminal prints the same rows without the box ("On a terminal"), and piped output is plain sentences that say what each estimate rests on.
 
@@ -109,7 +109,7 @@ The script is `eta/pane.sh`; its header has the pane mechanics.
 
 `--panel` draws the frame as one rounded box in pwatch's style, a section per target:
 
-![eta-pane with three targets: a PR with a failure and an approval wait, a print, and a finished PR](docs/panel-several.png)
+![eta-pane with three targets: a PR waiting on an approval, a print, and a finished PR](docs/panel-several.png)
 
 - The edge above a section has the target's state glyph, its label, and its counts when it has more than one row. The top edge ends in the time of the last fetch.
 - Inside are the rows a terminal shows, names without the label in front (`ninja-lock_PLA`, not `printer ninja-lock_PLA`), their columns lined up across sections. An `all` row (the header row's bar and numbers) leads unless the target has exactly one row to show; a target with exactly one shows it even among several. A target with nothing in flight shows its one finished item, or `nothing in flight`.
@@ -225,26 +225,13 @@ def items(ref, opts) -> tuple[str, list[Item]]:
 
 ### Plugins
 
-Drop a module in `~/.config/eta/plugins/` and it loads on every run. A minimal one, a download that knows its byte count:
+Drop a module in `~/.config/eta/plugins/` and it loads on every run. `examples/plugins/download.py` is a complete one to copy from: `file:PATH:BYTES` follows a file growing toward a known size, such as a download. It claims its own target syntax in `match`, maps what it sees to `queued`, `running` and `done`, and keeps state between runs in `core.CACHE`, since a file's timestamps can't say when it started growing. With `progress` and no `samples`, the time left comes from the pace so far. Try it:
 
-```python
-import os, re
-from eta.core import Item
-
-USAGE = "  file:PATH:BYTES   a file growing toward a known size"
-
-def match(t):
-    m = re.fullmatch(r"file:(.+):(\d+)", t)
-    return m and (m[1], int(m[2]))
-
-def items(ref, opts):
-    path, size = ref
-    st = os.stat(path)
-    return path, [Item(os.path.basename(path), "running", started=st.st_ctime,
-                       progress=min(st.st_size / size, 1.0))]
+```sh
+mkdir -p ~/.config/eta/plugins
+ln -s "$PWD/examples/plugins/download.py" ~/.config/eta/plugins/
+eta file:big.iso:4700000000
 ```
-
-No history needed: with `progress` and no `samples` the time left comes from the pace so far.
 
 Plugins are where setup-specific sources belong: a private CI, an internal deploy tool, one team's script whose log lines mark its phases. A plugin can import anything from `eta.core` (`Item`, `cached`, `http_json`, `fmt`) and keep its own history in `core.CACHE`, as the built-in sources do.
 
