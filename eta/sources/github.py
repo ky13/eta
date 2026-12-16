@@ -57,8 +57,7 @@ def run_info(repo, run_id):
     if k not in m:
         r = gh(f"repos/{repo}/actions/runs/{run_id}")
         m[k] = {"workflow_id": r["workflow_id"], "name": r["name"], "run_number": r["run_number"]}
-        core.CACHE.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(m))
+        core.save_json(f, m)
     return m[k]
 
 

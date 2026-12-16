@@ -8,9 +8,11 @@ To use it, link it into eta's plugin folder:
     ln -s "$PWD/examples/plugins/download.py" ~/.config/eta/plugins/
 
 It shows the three things most plugins need: `match` claiming its own target syntax, `items`
-mapping what it sees to eta's states, and state of its own kept between runs in
-`core.CACHE`. A file's timestamps can't say when it started growing, so the first run that
-sees it notes the time and size, and later runs work out the pace from there.
+mapping what it sees to eta's states, and a record of its own kept between runs. A file's
+timestamps can't say when it started growing, so the first run that sees it notes the time
+and size, and later runs work out the pace from there. That record exists nowhere else, so
+it goes in `core.STATE` (kept), not `core.CACHE` (safe to wipe), written with
+`core.save_json` so two eta processes at once can't leave half a file.
 """
 
 import json
@@ -22,7 +24,7 @@ from eta import core
 from eta.core import Item
 
 USAGE = "  file:PATH:BYTES          a file growing toward a known size (a download)"
-SEEN = core.CACHE / "download-seen.json"
+SEEN = core.STATE / "download-seen.json"
 
 
 def match(target):
@@ -35,8 +37,7 @@ def first_seen(path, size):
     seen = json.loads(SEEN.read_text()) if SEEN.exists() else {}
     if path not in seen or seen[path][1] > size:  # new, or started over
         seen[path] = [time.time(), size]
-        SEEN.parent.mkdir(parents=True, exist_ok=True)
-        SEEN.write_text(json.dumps(seen))
+        core.save_json(SEEN, seen)
     return seen[path]
 
 

@@ -16,7 +16,8 @@ from typing import NamedTuple
 
 SAMPLES = 20
 TTL = 3600
-CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "eta"
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "eta"  # refetchable copies
+STATE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "eta"  # kept nowhere else
 refresh = False
 
 
@@ -91,16 +92,22 @@ def cache_file(key):
     return CACHE / (re.sub(r"[^\w.-]", "_", key) + ".json")
 
 
+def save_json(path, data):
+    """data as JSON at path, written to a temp file first and renamed into place, so a
+    reader never sees half a file. eta and an eta pane's eta often run at the same time."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(data))
+    tmp.replace(path)
+
+
 def cached(key, fetch):
     """fetch() at most once per TTL per key: one JSON file per key, written atomically."""
     f = cache_file(key)
     if not refresh and f.exists() and time.time() - f.stat().st_mtime < TTL:
         return json.loads(f.read_text())
     data = fetch()
-    CACHE.mkdir(parents=True, exist_ok=True)
-    tmp = f.with_suffix(f".{os.getpid()}.tmp")  # per process: eta and eta-pane's eta can race
-    tmp.write_text(json.dumps(data))
-    tmp.replace(f)
+    save_json(f, data)
     return data
 
 
